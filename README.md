@@ -1,23 +1,27 @@
-# Icy AI Lab Installer (v3.0.0-preview.1)
+# ICY My AI • Windows preview 3.0.0-preview.2
 
+## Start here for personal chat
 
-## Agent Home preview
+1. [Download this preview](https://github.com/icyNatural/icy-ai-lab-installer/archive/refs/heads/agent-lab-preview.zip) and extract all files.
+2. Double-click **MY-AI.cmd** in the extracted folder. Keep the console open while chatting. Allow several GB of disk space and an internet connection for the first setup.
+3. Give your assistant a name, add your interests, choose how it talks and click **Continue**. Try “Help me invent a weekend project.” Then ask “How can I finish that in two hours?”
+4. Next time, search Windows for **ICY My AI** or use the desktop shortcut. Close the console to stop the chat server. Ollama can keep running.
 
-Already have Node.js 22+ and Ollama with a local chat model? Extract the branch ZIP and double-click **scripts/Agent-Home.cmd**. You can skip the full installer and Docker for Agent Home. If needed, run `ollama pull qwen3.5:4b` and refresh models.
+The personal launcher uses winget for missing Node.js LTS and Ollama. Use Node 22 or newer. It checks local Ollama for likely chat models and downloads one if none are found (Llama 3.2 3B below 12 GB RAM, Qwen 3.5 4B otherwise). Model detection is heuristic. If a model fails, select another or run `ollama pull qwen3.5:4b` and click Refresh. For existing installations, `scripts/Agent-Home.cmd` opens the chat directly with Node and an already running Ollama.
 
-For a new Windows lab, follow Quick Start below and open **ICY Agent Home** from the desktop. Full setup still requires Docker and WSL. The default download is one model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for the previous packs.
+The launcher copies the chat runtime to %LOCALAPPDATA%\IcyAILab\Personal. No Docker, WSL, cloud account or API key is required for this path. The browser connects to 127.0.0.1:47831 and the app calls Ollama at 127.0.0.1:11434. The app filters cloud-labelled models and does not change an existing Ollama service's settings.
 
-1. Select Teacher, click **Try an example**, then **Run agent**.
-2. Paste notes or load UTF-8 text or Markdown (first 30,000 characters). Ask a question. The model chooses keywords and the app selects up to five 900-character sections. Check the reported sections for omissions. If planning fails the first sections are used.
-3. **Remember** stores one project in plain browser storage on this computer. **Forget** clears it. Each run is independent. Avoid sensitive notes. The model receives the task, instructions and selected excerpts through local Ollama.
-4. **Stop** cancels a request. Close the console to stop Agent Home on 127.0.0.1:47831. The separate Start/Stop AI Lab shortcuts manage Docker services for Open WebUI and n8n.
+**Memory and privacy.** Remember is on by default. The browser stores your profile, notes and latest 30 completed exchanges in plain local storage. Use session only on shared computers. Chat sends up to eight previous exchanges (last 1,500 characters per message) to the model. New chat clears the conversation and keeps your profile and notes. Forget everything clears the saved ICY chat and prior preview notes in this browser. Avoid secrets. Nothing from the author's personal applications is needed.
 
-Roles share a model. This preview supports notes search and drafting only. It cannot execute shell commands, change files or browse the web. Run `node --test scripts/agent.test.mjs` for simulated model tests.
-Production-quality portable Windows bootstrapper and management suite for a local AI workstation.
+**Skills & project notes** lets you select a role or write instructions and load text or Markdown (first 30,000 characters). The model suggests search terms. The app includes up to five 900-character sections and reports their numbers. If planning fails, it uses the first sections. Check important answers. This assistant cannot browse the web, run commands or edit your files.
 
----
+Run `node --test scripts/agent.test.mjs` for simulated inference tests. Windows setup and real model behavior still need validation.
 
-## Quick Start (One-Click Setup)
+## Optional full AI lab
+
+Use **START-HERE.cmd** only if you also want Docker, WSL, Open WebUI and n8n. The installer defaults to a single Qwen model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for additional models.
+
+### Full lab setup
 
 1. Download and extract this preview branch ZIP.
 2. **Double-click `START-HERE.cmd`** in the extracted folder.

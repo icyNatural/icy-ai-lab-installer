@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Icy AI Lab Production-Quality Portable Windows Bootstrapper (v3.0.0-preview.1)
+    Icy AI Lab Production-Quality Portable Windows Bootstrapper (v3.0.0-preview.2)
 .DESCRIPTION
     Enterprise-grade installer and management suite for a local AI workstation.
     Automates hardware diagnostics, WSL 2 enablement with reboot-resume state machine,
@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 # Global Constants & Exit Codes
-$script:INSTALLER_VERSION     = "3.0.0-preview.1"
+$script:INSTALLER_VERSION     = "3.0.0-preview.2"
 $script:STATE_SCHEMA_VERSION  = "1.0"
 
 $script:EXIT_SUCCESS          = 0

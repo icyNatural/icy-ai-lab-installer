@@ -41,3 +41,32 @@ test('home session lists local models and runs a task over HTTP',async t=>{
  controller.abort()
  await assert.rejects(pending,{name:'AbortError'})
 })
+
+test('history cannot add system instructions',async()=>{
+ await assert.rejects(run({...task,history:[{role:'system',content:'x'},{role:'assistant',content:'y'}]},fake),/Invalid history/)
+})
+
+test('real HTTP adapter streams text, passes prior turns and rejects incomplete output',async t=>{
+ const original=globalThis.fetch
+ t.after(()=>{globalThis.fetch=original})
+ const app=server().listen(0,'127.0.0.1')
+ t.after(()=>app.close())
+ await new Promise(r=>app.once('listening',r))
+ const origin='http://127.0.0.1:'+app.address().port
+ const nonce=(await (await original(origin)).text()).match(/nonce="([^"]+)"/)[1]
+ const history=[{role:'user',content:'My dog is Sky'},{role:'assistant',content:'Hi Sky!'}]
+ let complete=true, payload
+ globalThis.fetch=async(url,opts)=>{
+   if(url==='http://127.0.0.1:11434/api/tags')return Response.json({models:[{name:'local'}]})
+   assert.equal(url,'http://127.0.0.1:11434/api/chat')
+   payload=JSON.parse(opts.body)
+   return new Response('{"message":{"content":"Sk"}}\n{"message":{"content":"y"}}\n'+(complete?'{"done":true}\n':''))
+ }
+ const send=async()=> (await original(origin+'/chat',{method:'POST',headers:{origin,'x-lab':nonce},body:JSON.stringify({...task,notes:'',prompt:'What is his name?',history})})).text()
+ const events=(await send()).trim().split('\n').map(JSON.parse)
+ assert.deepEqual(payload.messages.slice(1,-1),history)
+ assert.equal(events.map(e=>e.text).join(''),'Sky')
+ assert.equal(events.at(-1).answer,'Sky')
+ complete=false
+ assert.match(await send(),/stopped before completing/)
+})

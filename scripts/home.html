@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICY AI Lab • Agent Home</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:5vw 24px;background:radial-gradient(ellipse at top left,#163457,transparent 60%),#080f1c;color:#eff7ff;font:16px/1.55 system-ui}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}strong,label,a{color:#95daff}strong{letter-spacing:3px}h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.05em;margin-bottom:12px}
+main{display:grid;grid-template-columns:2fr 3fr;gap:20px;margin-top:22px}section{background:#101e32;border:1px solid #28425e;border-radius:20px;padding:22px;min-width:0}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #385474;background:#091527;border-radius:10px;padding:10px;max-width:100%}textarea,select{display:block;width:100%;margin:6px 0 14px}button{cursor:pointer}button:hover{border-color:white}button:disabled{opacity:.45;cursor:default}#go{background:#9de0ff;color:#051d34;font-weight:bold;padding-inline:22px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}p,small{color:#abc4db}#trace{overflow-wrap:anywhere}@media(max-width:730px){main{grid-template-columns:1fr}}
+</style>
+<header><strong>✧ ICY AI LAB</strong><nav><a href="http://127.0.0.1:3000" target="_blank" rel="noopener">Open WebUI</a><a href="http://127.0.0.1:5678" target="_blank" rel="noopener">n8n</a></nav></header>
+<h1>What are we working on?</h1>
+<nav><select style="width:auto" aria-label="Local model" id="model"></select><button id="refresh">Refresh models</button><small id="health" role="status"></small></nav>
+<main><section>
+<label for="role">Agent</label><select id="role"><option>Assistant</option><option>Teacher</option><option>Builder</option><option>Creator</option><option>Custom</option></select>
+<label for="rules">Instructions</label><textarea id="rules" rows="3" maxlength="1200"></textarea>
+<label for="notes">Project notes</label><textarea id="notes" rows="6" maxlength="30000" placeholder="Paste notes or load a text file"></textarea>
+<input aria-label="Load notes" style="max-width:100%" type="file" accept=".txt,.md" id="file">
+<p>Loading a file replaces the notes above. Save instructions and notes in this browser only on a trusted computer.</p>
+<nav><button id="save">Remember</button><button id="clear">Forget</button><small id="saved"></small></nav>
+</section><section>
+<label for="prompt">Your task</label><textarea id="prompt" maxlength="6000" rows="4" placeholder="Turn my notes into a weekend project plan"></textarea>
+<nav><button id="go">Run agent →</button><button id="stop" disabled>Stop</button><button id="demo">Try an example</button></nav>
+<p id="trace" role="status">Each run starts fresh. Add project notes to let the agent search them.</p>
+<pre id="answer"></pre><button id="copy" hidden>Copy result</button>
+</section></main>
+<script nonce="SESSION_KEY">
+const el=id=>document.getElementById(id)
+const roles=['Give a practical answer and a next step.','Teach by example, then ask one practice question.','Create a small working example and explain how to test it.','Suggest three original directions and draft the strongest one.','']
+const key='icy-project-v1'
+const project=()=>({role:el('role').value,rules:el('rules').value,notes:el('notes').value})
+el('role').onchange=()=>el('rules').value=roles[el('role').selectedIndex]
+el('role').onchange()
+try{for(const [id,value] of Object.entries(JSON.parse(localStorage.getItem(key)||'{}')))el(id).value=value}catch{}
+el('save').onclick=()=>{
+ try{localStorage.setItem(key,JSON.stringify(project()));el('saved').textContent='Saved'}catch{el('saved').textContent='Storage unavailable'}
+}
+el('clear').onclick=()=>{
+ localStorage.removeItem(key)
+ location.reload()
+}
+el('file').onchange=async()=>{
+ const f=el('file').files[0]
+ if(f) el('notes').value=(await f.slice(0,120000).text()).slice(0,30000)
+}
+el('demo').onclick=()=>el('prompt').value=el('notes').value.trim()?'Summarize my project notes and suggest three next steps.':'Help me build a simple music discovery journal this weekend. Give me a template and a first entry.'
+async function post(path,data,signal){
+ const r=await fetch('/'+path,{method:'POST',headers:{'X-Lab':document.querySelector('script').nonce},body:JSON.stringify(data),signal})
+ if(r.status===403)throw Error('Reload this page to reconnect.')
+ const value=await r.json()
+ if(!r.ok)throw Error(value.error)
+ return value
+}
+el('refresh').onclick=async()=>{
+ const select=el('model')
+ select.replaceChildren()
+ el('health').textContent='Checking Ollama…'
+ try{
+  const names=await post('models',{})
+  for(const name of names)select.add(new Option(name,name))
+  if(names.includes('qwen3.5:4b'))select.value='qwen3.5:4b'
+  el('health').textContent=names.length?'Local • Ollama':'Run ollama pull qwen3.5:4b then refresh.'
+ }catch(e){el('health').textContent=e.message}
+}
+el('refresh').click()
+el('go').onclick=async()=>{
+ const trace=el('trace'),answer=el('answer'),controller=new AbortController()
+ if(!el('model').value){trace.textContent='Connect Ollama and refresh models first.';return}
+ el('stop').onclick=()=>controller.abort()
+ el('go').disabled=true
+ el('stop').disabled=false
+ el('copy').hidden=true
+ answer.textContent=''
+ trace.textContent=el('notes').value?'Searching notes and drafting…':'Drafting…'
+ try{
+  const result=await post('run',{model:el('model').value,role:el('rules').value,notes:el('notes').value,prompt:el('prompt').value},controller.signal)
+  trace.textContent=result.trace.concat('Complete').join(' • ')
+  answer.textContent=result.answer
+  el('copy').hidden=false
+ }catch(e){trace.textContent=controller.signal.aborted?'Stopped':e.message}
+ finally{el('go').disabled=false;el('stop').disabled=true}
+}
+el('copy').onclick=()=>navigator.clipboard.writeText(el('answer').textContent)
+</script></html>

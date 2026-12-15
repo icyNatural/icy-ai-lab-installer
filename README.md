@@ -1,12 +1,25 @@
-# Icy AI Lab Installer (v2.1.0)
+# Icy AI Lab Installer (v3.0.0-preview.1)
 
+
+## Agent Home preview
+
+Already have Node.js 22+ and Ollama with a local chat model? Extract the branch ZIP and double-click **scripts/Agent-Home.cmd**. You can skip the full installer and Docker for Agent Home. If needed, run `ollama pull qwen3.5:4b` and refresh models.
+
+For a new Windows lab, follow Quick Start below and open **ICY Agent Home** from the desktop. Full setup still requires Docker and WSL. The default download is one model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for the previous packs.
+
+1. Select Teacher, click **Try an example**, then **Run agent**.
+2. Paste notes or load UTF-8 text or Markdown (first 30,000 characters). Ask a question. The model chooses keywords and the app selects up to five 900-character sections. Check the reported sections for omissions. If planning fails the first sections are used.
+3. **Remember** stores one project in plain browser storage on this computer. **Forget** clears it. Each run is independent. Avoid sensitive notes. The model receives the task, instructions and selected excerpts through local Ollama.
+4. **Stop** cancels a request. Close the console to stop Agent Home on 127.0.0.1:47831. The separate Start/Stop AI Lab shortcuts manage Docker services for Open WebUI and n8n.
+
+Roles share a model. This preview supports notes search and drafting only. It cannot execute shell commands, change files or browse the web. Run `node --test scripts/agent.test.mjs` for simulated model tests.
 Production-quality portable Windows bootstrapper and management suite for a local AI workstation.
 
 ---
 
 ## Quick Start (One-Click Setup)
 
-1. Download and extract the latest release ZIP.
+1. Download and extract this preview branch ZIP.
 2. **Double-click `START-HERE.cmd`** in the extracted folder.
 3. Click **Yes** on the Windows UAC prompt.
 
@@ -110,6 +123,7 @@ Model pack definitions and RAM recommendations are maintained in `config.json`:
 
 | Pack Key | RAM Requirement | Est. Disk Space | Models Included |
 | :--- | :--- | :--- | :--- |
+| **starter (default)** | 8 GB recommended minimum | ~4 GB | qwen3.5:4b |
 | **`light`** | < 12 GB RAM | ~8.5 GB | `qwen3.5:4b`, `gemma3:4b`, `llama3.2:3b`, `nomic-embed-text` |
 | **`balanced`** | 12–23 GB RAM | ~14.0 GB | `qwen3.5:4b`, `deepseek-r1:8b`, `gemma3:4b`, `qwen2.5-coder:7b`, `llama3.2:3b`, `nomic-embed-text` |
 | **`coding`** | $\ge$ 16 GB RAM | ~12.5 GB | `qwen3.5:4b`, `qwen2.5-coder:7b`, `deepseek-r1:8b`, `nomic-embed-text` |

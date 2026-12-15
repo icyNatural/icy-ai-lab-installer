@@ -1,8 +1,14 @@
 {
-  "installerVersion": "2.1.0",
+  "installerVersion": "3.0.0-preview.1",
   "installFolderName": "AI-Lab",
   "timezone": "America/New_York",
   "modelPacks": {
+    "starter": {
+      "name": "Agent Starter",
+      "minRamGB": 8,
+      "estimatedDiskGB": 4,
+      "models": ["qwen3.5:4b"]
+    },
     "light": {
       "name": "Starter Light Pack (<12 GB RAM)",
       "minRamGB": 8,

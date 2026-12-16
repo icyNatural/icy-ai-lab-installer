@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Icy AI Lab Production-Quality Portable Windows Bootstrapper (v2.1.0)
+    Icy AI Lab Production-Quality Portable Windows Bootstrapper (v3.0.0-preview.2)
 .DESCRIPTION
     Enterprise-grade installer and management suite for a local AI workstation.
     Automates hardware diagnostics, WSL 2 enablement with reboot-resume state machine,
@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 # Global Constants & Exit Codes
-$script:INSTALLER_VERSION     = "2.1.0"
+$script:INSTALLER_VERSION     = "3.0.0-preview.2"
 $script:STATE_SCHEMA_VERSION  = "1.0"
 
 $script:EXIT_SUCCESS          = 0
@@ -523,6 +523,7 @@ try {
         $SourceScripts = Join-Path $PSScriptRoot "scripts"
     }
     if (Test-Path -Path $SourceScripts) {
+        New-Item -ItemType Directory -Path (Join-Path $InstallRoot "scripts") -Force | Out-Null
         Copy-Item -Path "$SourceScripts\*" -Destination (Join-Path $InstallRoot "scripts") -Force -Recurse
         Write-Log "Management scripts deployed to '$InstallRoot\scripts'." "SUCCESS"
     }
@@ -570,6 +571,7 @@ try {
     Save-InstallerState -Phase "StartServices" -RebootCount $rebootCount
 
     $DockerDir = Join-Path $InstallRoot "docker"
+    New-Item -ItemType Directory -Path $DockerDir -Force | Out-Null
     $ComposePath = Join-Path $DockerDir "compose.yml"
 
     $composeContent = @"
@@ -646,12 +648,9 @@ volumes:
             } catch { }
         }
 
-        # Model pack selection: Default to balanced unless RAM < 12GB (light) or explicitly specified
-        $selectedPackKey = "balanced"
+        $selectedPackKey = "starter"
         if (-not [string]::IsNullOrWhiteSpace($ModelPack)) {
             $selectedPackKey = $ModelPack.ToLower()
-        } elseif ($SysInfo.TotalRAM_GB -lt 12) {
-            $selectedPackKey = "light"
         }
 
         Write-Log "Selected Model Pack: '$selectedPackKey'" "SUCCESS"
@@ -675,10 +674,10 @@ volumes:
                     $selectedModels = $packObj.models
                 } else {
                     Write-Log "Free disk space is lower than estimated pack size; pulling default starter models." "WARN"
-                    $selectedModels = @("qwen3.5:4b", "gemma3:4b", "llama3.2:3b", "nomic-embed-text")
+                    $selectedModels = @("qwen3.5:4b")
                 }
             } else {
-                $selectedModels = @("qwen3.5:4b", "gemma3:4b", "llama3.2:3b", "nomic-embed-text")
+                $selectedModels = @("qwen3.5:4b")
             }
 
             # Check existing models to avoid duplicate downloads
@@ -721,6 +720,11 @@ volumes:
     try {
         $desktopPath = [Environment]::GetFolderPath("Desktop")
         $wshell = New-Object -ComObject WScript.Shell
+
+        $agentLink = $wshell.CreateShortcut((Join-Path $desktopPath "ICY Agent Home.lnk"))
+        $agentLink.TargetPath = Join-Path $InstallRoot "scripts\Agent-Home.cmd"
+        $agentLink.WorkingDirectory = Join-Path $InstallRoot "scripts"
+        $agentLink.Save()
 
         # Start Shortcut
         $startLnk = $wshell.CreateShortcut((Join-Path $desktopPath "Start AI Lab.lnk"))

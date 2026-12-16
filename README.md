@@ -1,12 +1,29 @@
-# Icy AI Lab Installer (v2.1.0)
+# ICY My AI • Windows preview 3.0.0-preview.2
 
-Production-quality portable Windows bootstrapper and management suite for a local AI workstation.
+## Start here for personal chat
 
----
+1. [Download this preview](https://github.com/icyNatural/icy-ai-lab-installer/archive/refs/heads/agent-lab-preview.zip) and extract all files.
+2. Double-click **MY-AI.cmd** in the extracted folder. Keep the console open while chatting. Allow several GB of disk space and an internet connection for the first setup.
+3. Give your assistant a name, add your interests, choose how it talks and click **Continue**. Try “Help me invent a weekend project.” Then ask “How can I finish that in two hours?”
+4. Next time, search Windows for **ICY My AI** or use the desktop shortcut. Close the console to stop the chat server. Ollama can keep running.
 
-## Quick Start (One-Click Setup)
+The personal launcher uses winget for missing Node.js LTS and Ollama. Use Node 22 or newer. It checks local Ollama for likely chat models and downloads one if none are found (Llama 3.2 3B below 12 GB RAM, Qwen 3.5 4B otherwise). Model detection is heuristic. If a model fails, select another or run `ollama pull qwen3.5:4b` and click Refresh. For existing installations, `scripts/Agent-Home.cmd` opens the chat directly with Node and an already running Ollama.
 
-1. Download and extract the latest release ZIP.
+The launcher copies the chat runtime to %LOCALAPPDATA%\IcyAILab\Personal. No Docker, WSL, cloud account or API key is required for this path. The browser connects to 127.0.0.1:47831 and the app calls Ollama at 127.0.0.1:11434. The app filters cloud-labelled models and does not change an existing Ollama service's settings.
+
+**Memory and privacy.** Remember is on by default. The browser stores your profile, notes and latest 30 completed exchanges in plain local storage. Use session only on shared computers. Chat sends up to eight previous exchanges (last 1,500 characters per message) to the model. New chat clears the conversation and keeps your profile and notes. Forget everything clears the saved ICY chat and prior preview notes in this browser. Avoid secrets. Nothing from the author's personal applications is needed.
+
+**Skills & project notes** lets you select a role or write instructions and load text or Markdown (first 30,000 characters). The model suggests search terms. The app includes up to five 900-character sections and reports their numbers. If planning fails, it uses the first sections. Check important answers. This assistant cannot browse the web, run commands or edit your files.
+
+Run `node --test scripts/agent.test.mjs` for simulated inference tests. Windows setup and real model behavior still need validation.
+
+## Optional full AI lab
+
+Use **START-HERE.cmd** only if you also want Docker, WSL, Open WebUI and n8n. The installer defaults to a single Qwen model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for additional models.
+
+### Full lab setup
+
+1. Download and extract this preview branch ZIP.
 2. **Double-click `START-HERE.cmd`** in the extracted folder.
 3. Click **Yes** on the Windows UAC prompt.
 
@@ -110,6 +127,7 @@ Model pack definitions and RAM recommendations are maintained in `config.json`:
 
 | Pack Key | RAM Requirement | Est. Disk Space | Models Included |
 | :--- | :--- | :--- | :--- |
+| **starter (default)** | 8 GB recommended minimum | ~4 GB | qwen3.5:4b |
 | **`light`** | < 12 GB RAM | ~8.5 GB | `qwen3.5:4b`, `gemma3:4b`, `llama3.2:3b`, `nomic-embed-text` |
 | **`balanced`** | 12–23 GB RAM | ~14.0 GB | `qwen3.5:4b`, `deepseek-r1:8b`, `gemma3:4b`, `qwen2.5-coder:7b`, `llama3.2:3b`, `nomic-embed-text` |
 | **`coding`** | $\ge$ 16 GB RAM | ~12.5 GB | `qwen3.5:4b`, `qwen2.5-coder:7b`, `deepseek-r1:8b`, `nomic-embed-text` |

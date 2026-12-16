@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICY • My AI</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:22px;background:radial-gradient(ellipse at 50% 0,#163453,transparent 65%),#070e1b;color:#eff8ff;font:16px/1.55 system-ui;min-height:100vh}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+strong,label,a,summary{color:#99dcff}strong{letter-spacing:3px}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.05em;margin:12px 0;line-height:1.15;overflow-wrap:anywhere}
+section,details,footer{background:#101d30;border:1px solid #29425c;border-radius:22px;padding:20px;margin:16px auto}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #395472;background:#0a1526;border-radius:12px;padding:10px;max-width:100%}
+input,textarea{display:block;width:100%;margin:6px 0 14px}button,summary{cursor:pointer}button:hover{border-color:white}button:disabled{opacity:.45;cursor:default}
+.primary{background:#9de0ff;color:#041d35;font-weight:bold;padding-inline:22px}p,small{color:#b5cce2}#intro{text-align:center;padding:4vh 0 2vh}
+.orb{margin:auto;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 32% 26%,white,#95edff 18%,#357cde 52%,#1b285c 74%,#75dcff);box-shadow:0 0 50px #56bfff55}
+#setup{max-width:520px}#suggest{justify-content:center}article{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px auto;padding:14px 18px}
+article.user{background:#1c3755;margin-right:0;width:fit-content;max-width:88%;border-radius:18px}article b{display:block;color:#98d8ff;font-size:14px;margin-bottom:5px}
+footer{position:sticky;bottom:8px;box-shadow:0 0 25px #070e1b}#prompt{flex:1;margin:0;min-width:150px;resize:vertical}
+[hidden]{display:none!important}#status{overflow-wrap:anywhere}#keep{display:inline;width:auto}
+</style>
+<header><strong>✧ ICY / MY AI</strong><nav><small id="health" role="status"></small><select aria-label="Model" id="model"></select><button id="refresh">Refresh</button></nav></header>
+<div id="intro"><div class="orb"></div><h1 id="title">Give your AI a name.</h1><p id="subtitle">Your own assistant, running on this computer.</p></div>
+<section id="setup">
+<label for="ai">What will you call your AI?</label><input id="ai" maxlength="32" placeholder="Nova">
+<label for="person">What should it call you?</label><input id="person" maxlength="40" placeholder="Your nickname (optional)">
+<label for="bio">What are you into?</label><textarea id="bio" maxlength="900" rows="2" placeholder="I make music and want to learn how to code."></textarea>
+<label for="tone">Conversation style</label>
+<select id="tone"><option>Friendly and casual</option><option>Short and direct</option><option>Patient and detailed</option><option>Curious and playful</option></select>
+<p><label><input type="checkbox" id="keep" checked> Remember me and my latest chat on this browser</label></p>
+<small>Plain local storage on this browser. Anyone using this profile can read it. Uncheck to remove saved chat and preferences when you continue.</small>
+<p><button class="primary" id="start">Continue →</button></p>
+</section>
+<main hidden id="chat">
+<nav><button id="edit">Personalize</button><button id="fresh">New chat</button><button id="erase">Forget everything</button><small id="memory"></small></nav>
+<details><summary>Skills & project notes</summary>
+<select id="role" aria-label="Skill"><option>Assistant</option><option>Teacher</option><option>Builder</option><option>Creator</option><option>Custom</option></select>
+<textarea id="rules" aria-label="Instructions" rows="2" maxlength="1200"></textarea>
+<label for="notes">Reference notes • first 30,000 characters</label>
+<textarea id="notes" rows="4" maxlength="30000"></textarea><input type="file" id="file" accept=".txt,.md" aria-label="Replace notes">
+<button id="save">Apply</button> <small id="saved"></small></details>
+<nav id="suggest"><button>Introduce yourself and ask me one question.</button><button>Help me build something around my interests.</button><button>Teach me something surprising.</button></nav>
+<div id="thread" role="log"></div>
+<p id="status" role="status"></p>
+<footer><textarea id="prompt" rows="2" maxlength="6000" aria-label="Message"></textarea><button class="primary" id="send">Send ↑</button><button hidden id="stop">Stop</button></footer>
+<small>Enter to send · Shift + Enter for a new line · Recent context only · Check important answers</small>
+</main>
+<script nonce="SESSION_KEY">
+const $=id=>document.getElementById(id)
+const key='icy-personal-v1'
+const fields=['ai','person','tone','bio','role','rules','notes']
+const rules=['Help me think and get things done.','Teach by example, then ask a practice question.','Give a working example and explain how to test it.','Suggest three original directions and draft the strongest.','']
+let historyList=[], active=null
+$('role').onchange=()=>$('rules').value=rules[$('role').selectedIndex]
+$('role').onchange()
+function persist(){
+ try{
+  if($('keep').checked){
+   const profile=Object.fromEntries(fields.map(id=>[id,$(id).value]))
+   localStorage.setItem(key,JSON.stringify({profile,historyList}))
+   $('memory').textContent='Saved in this browser'
+  }else{
+   localStorage.removeItem(key)
+   $('memory').textContent='Session only'
+  }
+ }catch{$('memory').textContent='Storage unavailable. Check browser settings.'}
+}
+function bubble(role,text){
+ const article=document.createElement('article'), name=document.createElement('b'), body=document.createElement('span')
+ article.className=role
+ name.textContent=role==='user'?$('person').value.trim()||'You':$('ai').value
+ body.textContent=text
+ article.append(name,body)
+ $('thread').append(article)
+ return body
+}
+function show(){
+ $('ai').value=$('ai').value.trim()||'Nova'
+ $('setup').hidden=true
+ $('chat').hidden=false
+ $('title').textContent=$('ai').value
+ $('subtitle').textContent=$('person').value.trim()?'What’s on your mind, '+$('person').value.trim()+'?':'What’s on your mind?'
+ $('prompt').placeholder='Message '+$('ai').value+'…'
+ $('thread').replaceChildren()
+ for(const m of historyList)bubble(m.role,m.content)
+ $('suggest').hidden=!!historyList.length
+ persist()
+ $('prompt').focus()
+}
+$('start').onclick=show
+$('edit').onclick=()=>{
+ $('setup').hidden=false
+ $('chat').hidden=true
+ $('title').textContent='Make it yours.'
+ $('subtitle').textContent='Changes apply to future replies.'
+}
+$('fresh').onclick=()=>{
+ if(historyList.length&&!confirm('Clear the current conversation? Your profile and notes will stay.'))return
+ historyList=[]
+ $('prompt').value=$('status').textContent=''
+ show()
+}
+$('erase').onclick=()=>{
+ if(confirm('Delete this browser’s ICY profile, notes and chat?')){
+  try{localStorage.removeItem(key);localStorage.removeItem('icy-project-v1');location.reload()}catch{alert('Clear site data in browser settings.')}
+ }
+}
+$('file').onchange=async()=>{
+ const f=$('file').files[0]
+ if(f)$('notes').value=(await f.slice(0,120000).text()).slice(0,30000)
+}
+$('save').onclick=()=>{persist();$('saved').textContent='Applied'}
+try{
+ const old=JSON.parse(localStorage.getItem(key))
+ if(old){
+  for(const id of fields)$(id).value=old.profile[id]
+  historyList=old.historyList
+  show()
+ }
+}catch{}
+async function request(path,data,signal){
+ const response=await fetch('/'+path,{method:'POST',headers:{'X-Lab':document.querySelector('script').nonce},body:JSON.stringify(data),signal})
+ if(response.status===403)throw Error('Reload this page to reconnect.')
+ if(!response.ok)throw Error((await response.json()).error)
+ return response
+}
+$('refresh').onclick=async()=>{
+ const select=$('model'),previous=select.value
+ select.replaceChildren()
+ $('health').textContent='Checking Ollama…'
+ try{
+  const names=await (await request('models')).json()
+  for(const name of names)select.add(new Option(name,name))
+  if(names.includes(previous))select.value=previous
+  else if(names.includes('qwen3.5:4b'))select.value='qwen3.5:4b'
+  $('health').textContent=names.length?'● Local Ollama':'Open MY-AI.cmd to download a model.'
+ }catch(e){$('health').textContent=e.message}
+}
+$('refresh').click()
+function busy(value){
+ for(const id of ['send','fresh','edit','erase','model','refresh'])$(id).disabled=value
+ $('stop').hidden=!value
+}
+$('stop').onclick=()=>active?.abort()
+async function send(){
+ const prompt=$('prompt').value.trim(),model=$('model').value
+ if(active||!prompt)return
+ if(!model){$('status').textContent='Open MY-AI.cmd and refresh models.';return}
+ active=new AbortController()
+ busy(true)
+ $('suggest').hidden=true
+ $('prompt').value=''
+ bubble('user',prompt)
+ const output=bubble('assistant','')
+ const role='You are '+$('ai').value+', a personal AI running locally. Style: '+$('tone').value+'. User nickname: '+$('person').value+'. Interests: '+$('bio').value+'. '+$('rules').value
+ const history=historyList.slice(-16).map(m=>({role:m.role,content:m.content.slice(-1500)}))
+ $('status').textContent='Thinking on this PC • '+model
+ window.scrollTo(0,document.body.scrollHeight)
+ try{
+  const response=await request('chat',{role,history,prompt,model,notes:$('notes').value},active.signal)
+  let pending='',final
+  for await(const chunk of response.body.pipeThrough(new TextDecoderStream())){
+   pending+=chunk
+   const lines=pending.split('\n')
+   pending=lines.pop()
+   for(const line of lines){
+    const event=JSON.parse(line)
+    if(event.text){
+     const follow=innerHeight+scrollY>document.body.scrollHeight-180
+     output.append(event.text)
+     if(follow)window.scrollTo(0,document.body.scrollHeight)
+    }else final=event
+   }
+  }
+  if(pending.trim())throw Error(JSON.parse(pending).error)
+  if(!final?.answer)throw Error('Reply interrupted.')
+  output.textContent=final.answer
+  historyList.push({role:'user',content:prompt},{role:'assistant',content:final.answer})
+  historyList=historyList.slice(-60)
+  $('status').textContent=[model,...final.trace].join(' • ')
+  persist()
+ }catch(e){
+  $('status').textContent=active.signal.aborted?'Stopped. This turn was not saved.':e.message
+  if(!$('prompt').value)$('prompt').value=prompt
+  output.append(' [incomplete]')
+ }finally{active=null;busy(false);$('prompt').focus()}
+}
+$('send').onclick=send
+$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
+for(const button of $('suggest').children)button.onclick=()=>{$('prompt').value=button.textContent;send()}
+</script></html>

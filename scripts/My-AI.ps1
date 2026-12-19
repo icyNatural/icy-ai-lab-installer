@@ -29,6 +29,10 @@ if (!$models) { throw 'Open Ollama and try again.' }
 if (!($models.models | Where-Object { !$_.remote_host -and $_.name -notmatch 'embed|cloud|bert|rerank' })) {
     $ram = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
     $model = if ($ram -lt 12GB) { 'llama3.2:3b' } else { 'qwen3.5:4b' }
+    $modelRoot = if ($env:OLLAMA_MODELS) { $env:OLLAMA_MODELS } else { Join-Path $env:USERPROFILE '.ollama\models' }
+    $root = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($modelRoot))
+    $drive = New-Object System.IO.DriveInfo -ArgumentList $root
+    if ($drive.AvailableFreeSpace -lt 6GB) { throw 'Free at least 6 GB on the model drive, then retry.' }
     Write-Host "Downloading $model once. Allow several GB of free space."
     ollama.exe pull $model
     if ($LASTEXITCODE -ne 0) { throw 'Model download interrupted. Check internet and disk space, then retry.' }

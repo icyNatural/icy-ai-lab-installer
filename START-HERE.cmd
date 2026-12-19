@@ -16,6 +16,22 @@ if not exist "%PS_SCRIPT%" (
     exit /b 1
 )
 
+if not "%~1"=="" goto full
+echo.
+echo 1. My personal AI - chat and learn
+echo 2. Build with AI - coding agent
+echo 3. Full AI lab - automation and advanced tools
+echo 4. Exit
+choice /c 1234 /n /m "Choose 1-4: "
+if errorlevel 4 exit /b 0
+if errorlevel 3 goto full
+if errorlevel 2 (
+    call "%SCRIPT_DIR%BUILD-WITH-AI.cmd"
+    exit /b
+)
+call "%SCRIPT_DIR%MY-AI.cmd"
+exit /b
+:full
 echo Launching Icy AI Lab Installer...
 powershell.exe -NoProfile -NoLogo -ExecutionPolicy Bypass -File "%PS_SCRIPT%" %*
 

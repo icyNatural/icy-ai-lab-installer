@@ -1,8 +1,22 @@
 # ICY My AI • Windows preview 3.0.0-preview.2
 
+## Choose your path
+
+Download the ZIP for the branch or release you are reading, extract all files, and double-click **START-HERE.cmd**.
+
+| Choice | What you get |
+| --- | --- |
+| My personal AI | Local chat and notes; no Docker |
+| Build with AI | Optional OpenCode coding agent |
+| Full AI lab | Open WebUI and n8n automation |
+
+For the coding path, complete My AI setup first, install [OpenCode](https://opencode.ai/docs/), then choose Build with AI. The launcher opens a practice project and asks for confirmation before launching. Select a local tool-capable model; the default chat model is not certified for agent tasks. A project directory is not a sandbox. Review agent permissions and commands before approval. No personal ICY applications are required.
+
+Try the [first automation tutorial](examples/first-automation.md) after full lab setup.
+
 ## Start here for personal chat
 
-1. [Download this preview](https://github.com/icyNatural/icy-ai-lab-installer/archive/refs/heads/agent-lab-preview.zip) and extract all files.
+1. Download the ZIP for your selected branch or release and extract all files.
 2. Double-click **MY-AI.cmd** in the extracted folder. Keep the console open while chatting. Allow several GB of disk space and an internet connection for the first setup.
 3. Give your assistant a name, add your interests, choose how it talks and click **Continue**. Try “Help me invent a weekend project.” Then ask “How can I finish that in two hours?”
 4. Next time, search Windows for **ICY My AI** or use the desktop shortcut. Close the console to stop the chat server. Ollama can keep running.
@@ -19,12 +33,12 @@ Run `node --test scripts/agent.test.mjs` for simulated inference tests. Windows 
 
 ## Optional full AI lab
 
-Use **START-HERE.cmd** only if you also want Docker, WSL, Open WebUI and n8n. The installer defaults to a single Qwen model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for additional models.
+Choose **Full AI lab** in START-HERE.cmd if you also want Docker, WSL, Open WebUI and n8n. The installer defaults to a single Qwen model. Use `-ModelPack light`, `-ModelPack balanced` or `-ModelPack coding` with Install-AI-Lab.ps1 for additional models.
 
 ### Full lab setup
 
 1. Download and extract this preview branch ZIP.
-2. **Double-click `START-HERE.cmd`** in the extracted folder.
+2. **Double-click `START-HERE.cmd`** and choose **3 — Full AI lab**.
 3. Click **Yes** on the Windows UAC prompt.
 
 *No manual PowerShell execution policy commands required.*
